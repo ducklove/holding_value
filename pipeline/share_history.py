@@ -36,7 +36,11 @@ def load_share_histories(path, pairs, disclosures_path=None):
         pid = pair["id"]
         automatic = collected.get(pid, {})
         tickers = {sub["ticker"] for sub in pair["subsidiaries"]}
-        snapshots = {row["date"]: row for row in automatic.get("snapshots", []) if row["shares"].keys() == tickers}
+        ambiguous = set(automatic.get("unverifiedBasisDates", []))
+        snapshots = {
+            row["date"]: row for row in automatic.get("snapshots", [])
+            if row["shares"].keys() == tickers and row["date"] not in ambiguous
+        }
         if not snapshots:
             continue
         reviewed = source.get(pid, {})

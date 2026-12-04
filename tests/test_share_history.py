@@ -1,6 +1,6 @@
 from datetime import date
 
-from fetch_share_history import common_shares, direct_positions, periodic_filings, shareholder_position
+from fetch_share_history import ambiguous_basis_dates, common_shares, direct_positions, periodic_filings, shareholder_position
 
 
 def test_periodic_filings_use_balance_date_and_latest_correction(monkeypatch):
@@ -62,3 +62,11 @@ def test_verified_basket_stops_carrying_forward_when_filing_is_too_old():
     rows = pd.DataFrame({"observedAt": snapshots, "AAPL": [10, 12]}, index=snapshots)
     requested = pd.to_datetime(["2025-01-02", "2025-06-30", "2025-07-11", "2026-01-01"])
     assert align_share_history(rows, requested)["AAPL"].tolist() == [10, 10, 12]
+
+
+def test_suspended_trading_can_hide_the_legal_split_date():
+    dates = ["2026-06-30", "2026-09-30", "2026-10-20", "2026-12-31"]
+    statements = [{"date": day, "shares": {"INVESTEE": 10}} for day in dates]
+    gaps = {"PARENT": [], "INVESTEE": [("2026-09-14", "2026-10-20")]}
+    assert ambiguous_basis_dates(statements, "PARENT", gaps) == ["2026-09-30"]
+    assert ambiguous_basis_dates([{"date": dates[1], "shares": {"INVESTEE": 0}}], "PARENT", gaps) == []

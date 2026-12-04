@@ -182,21 +182,38 @@ def fetch_snapshot(pair, day, receipt, key, corp_code, codes):
 def price_split_events(tickers, start):
     """The action series and the historical price workflow use the same Yahoo price basis."""
     events = {}
+    gaps = {}
     tickers = sorted(tickers)
     for offset in range(0, len(tickers), 20):
         frame = yf.download(tickers[offset:offset + 20], start=start, actions=True,
                             auto_adjust=True, progress=False)
-        if frame.empty or "Close" not in frame or "Stock Splits" not in frame:
+        if frame.empty or any(field not in frame for field in ("Close", "Stock Splits", "Volume")):
             continue
-        closes, splits = frame["Close"], frame["Stock Splits"]
-        for ticker in closes.columns.intersection(splits.columns):
+        closes, splits, volume = frame["Close"], frame["Stock Splits"], frame["Volume"]
+        for ticker in closes.columns.intersection(splits.columns).intersection(volume.columns):
             if not closes[ticker].notna().any() or not splits[ticker].notna().any():
                 continue
             events[ticker] = {
                 day.strftime("%Y-%m-%d"): float(factor)
                 for day, factor in splits[ticker].dropna().items() if math.isfinite(factor) and factor > 0
             }
-    return events
+            traded = volume.index[volume[ticker].gt(0)].strftime("%Y-%m-%d")
+            gaps[ticker] = [
+                [max((day for day in traded if day < split_date), default=start), split_date]
+                for split_date in events[ticker]
+            ]
+    return events, gaps
+
+
+def ambiguous_basis_dates(snapshots, parent, gaps):
+    """An exchange's split-adjusted trading date may follow the legal share change."""
+    ambiguous = []
+    for snapshot in snapshots:
+        day = snapshot["date"]
+        tickers = [parent, *(ticker for ticker, qty in snapshot["shares"].items() if qty)]
+        if any(start <= day < end for ticker in tickers for start, end in gaps[ticker]):
+            ambiguous.append(day)
+    return ambiguous
 
 
 def refresh_pair(pair, previous, filings, key, corp_code, codes, *, rescan=False):
@@ -276,10 +293,11 @@ def main():
         for pair in config if pair["id"] in staged and staged[pair["id"]]["snapshots"]
     }
     events = {}
+    gaps = {}
     if tickers_by_pair:
         tickers = {ticker for parent, subs in tickers_by_pair.values() for ticker in [parent, *subs]}
         start = min(staged[pid]["snapshots"][0]["date"] for pid in tickers_by_pair)
-        events = price_split_events(tickers, start)
+        events, gaps = price_split_events(tickers, start)
     for pid, record in staged.items():
         if pid in tickers_by_pair:
             parent, subs = tickers_by_pair[pid]
@@ -288,6 +306,9 @@ def main():
                 continue
             record["splits"] = {ticker: events[ticker] for ticker in subs if events[ticker]}
             record["parentSplits"] = events[parent]
+            record["unverifiedBasisDates"] = ambiguous_basis_dates(record["snapshots"], parent, gaps)
+            if record["unverifiedBasisDates"]:
+                print(f"{pid}: 분할·병합 거래 공백의 기준일 제외 {record['unverifiedBasisDates']}")
         updated[pid] = record
     payload = json.dumps({"pairs": updated}, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
     atomic_write_text(args.output, payload)
