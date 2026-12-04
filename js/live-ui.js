@@ -81,6 +81,7 @@ function createDashboardLive(app) {
           pair.current.subsidiaries = live.subsidiaries;
         }
       }
+      if (pair.shareHistory || pair.isAverage) continue;
       upsertTodayHistory(pair, live, today);
       // 전체 히스토리를 아직 받지 않은 카드도 같은 날짜는 교체하고 새 날짜는 추가한다.
       if (pair.percentileHistory && pair.percentileHistory.length) {
@@ -124,6 +125,7 @@ function createDashboardLive(app) {
 
   // 늦게 하이드레이션된 히스토리에 최신 스냅샷의 오늘 포인트를 반영
   function applyLiveToHistory(pair) {
+    if (pair.shareHistory || pair.isAverage) return;
     const snapshot = window.CURRENT_DATA;
     if (!snapshot || !Array.isArray(snapshot.pairs)) return;
     const live = snapshot.pairs.find(function(entry) { return entry.id === pair.id; });

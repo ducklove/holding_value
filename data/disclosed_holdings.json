@@ -1,0 +1,158 @@
+{
+  "pairs": {
+    "daeduck": {
+      "checked": {},
+      "matchKey": "53b927631b1e467e38919b00801735c26704a3b6889305f0b071a463123f934d",
+      "parentSplits": {},
+      "snapshots": [
+        {
+          "adjustedShares": 33890150,
+          "date": "2024-12-31",
+          "positionSources": {
+            "353200.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250320001383"
+          },
+          "shares": {
+            "353200.KS": 15546152
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250320001383"
+        },
+        {
+          "adjustedShares": 33220150,
+          "date": "2025-06-30",
+          "positionSources": {
+            "353200.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250814002895"
+          },
+          "shares": {
+            "353200.KS": 15546152
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250814002895"
+        },
+        {
+          "adjustedShares": 31917150,
+          "date": "2025-12-31",
+          "positionSources": {
+            "353200.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319001087"
+          },
+          "shares": {
+            "353200.KS": 15546152
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319001087"
+        },
+        {
+          "adjustedShares": 31287098,
+          "date": "2026-06-30",
+          "positionSources": {
+            "353200.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002831"
+          },
+          "shares": {
+            "353200.KS": 14584913
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002831"
+        }
+      ],
+      "splits": {}
+    },
+    "lg_corp": {
+      "checked": {},
+      "matchKey": "7a0c6ad02198cdef7d9deea6460444faa466abd63ea92ed44141ca8d7be5b8c4",
+      "parentSplits": {},
+      "snapshots": [
+        {
+          "adjustedShares": 151192004,
+          "date": "2025-12-31",
+          "positionSources": {
+            "032640.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025",
+            "051900.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025",
+            "051910.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025",
+            "066570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025"
+          },
+          "shares": {
+            "032640.KS": 164422375,
+            "051900.KS": 5315500,
+            "051910.KS": 24670331,
+            "066570.KS": 57433029
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025"
+        },
+        {
+          "adjustedShares": 151192004,
+          "date": "2026-06-30",
+          "positionSources": {
+            "032640.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972",
+            "051900.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972",
+            "051910.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972",
+            "066570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972"
+          },
+          "shares": {
+            "032640.KS": 164422375,
+            "051900.KS": 5315500,
+            "051910.KS": 24670331,
+            "066570.KS": 57433029
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972"
+        }
+      ],
+      "splits": {}
+    },
+    "poongsan_holdings": {
+      "checked": {},
+      "matchKey": "ede657204b34928ba32ed773094e4143cb73253ff9dac8d6ab2d912d2c043fba",
+      "parentSplits": {},
+      "snapshots": [
+        {
+          "adjustedShares": 13728863,
+          "date": "2025-06-30",
+          "positionSources": {
+            "103140.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250814004130"
+          },
+          "shares": {
+            "103140.KS": 10650000
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250814004130"
+        },
+        {
+          "adjustedShares": 13728863,
+          "date": "2025-12-31",
+          "positionSources": {
+            "103140.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260312001433"
+          },
+          "shares": {
+            "103140.KS": 10650000
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260312001433"
+        },
+        {
+          "adjustedShares": 13605381,
+          "date": "2026-06-30",
+          "positionSources": {
+            "103140.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814004013"
+          },
+          "shares": {
+            "103140.KS": 10650000
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814004013"
+        }
+      ],
+      "splits": {}
+    },
+    "sk_square": {
+      "checked": {},
+      "matchKey": "d64768186f9bd275e119bf738f3e27f3c07780399f82f6b9d5f2e20947a2c30f",
+      "parentSplits": {},
+      "snapshots": [
+        {
+          "adjustedShares": 131774099,
+          "date": "2026-06-30",
+          "positionSources": {
+            "000660.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002738"
+          },
+          "shares": {
+            "000660.KS": 146100000
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002738"
+        }
+      ],
+      "splits": {}
+    }
+  }
+}

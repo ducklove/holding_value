@@ -1,0 +1,64 @@
+from datetime import date
+
+from fetch_share_history import common_shares, direct_positions, periodic_filings, shareholder_position
+
+
+def test_periodic_filings_use_balance_date_and_latest_correction(monkeypatch):
+    def request(_endpoint, params, _key):
+        page = params["page_no"]
+        assert params["last_reprt_at"] == "Y"
+        reports = {
+            1: [("사업보고서 (2025.12)", "20260318001001")],
+            2: [("[기재정정]사업보고서 (2025.12)", "20260409001234")],
+        }
+        return {"total_page": 2, "list": [
+            {"report_nm": name, "rcept_no": receipt} for name, receipt in reports[page]
+        ]}
+
+    monkeypatch.setattr("fetch_share_history.dart_rows", request)
+    assert periodic_filings("00000001", 2025, date(2026, 10, 1), "key") == {
+        "2025-12-31": "20260409001234",
+    }
+
+
+def test_stock_count_reconciles_common_shares_from_same_filing():
+    row = {"stlm_dt": "2026-06-30", "rcept_no": "20260814000001", "se": "보통주",
+           "istc_totqy": "1,000", "tesstk_co": "100", "distb_stock_co": "900"}
+    choices = [row, {**row, "se": "합계", "distb_stock_co": "1100"}]
+    assert common_shares(choices, "2026-06-30", "20260814000001") == 900
+    assert common_shares(choices, "2026-06-30", "20260814000002") is None
+    assert common_shares(choices, "2026-03-31", "20260814000001") is None
+    assert common_shares([{**row, "tesstk_co": "101"}], "2026-06-30", "20260814000001") is None
+
+
+def test_disclosed_positions_never_use_current_quantity_to_identify_holding():
+    sub = {"ticker": "A.KS", "name": "투자법인", "sharesHeld": 100}
+    row = {"inv_prm": "투자법인(주)", "share_unit": "주", "listing": "상장", "trmend_blce_qy": "12"}
+    pair = {"subsidiaries": [sub]}
+    assert direct_positions(pair, [row], {}) == {"A.KS": 12}
+    assert direct_positions(pair, [{**row, "trmend_blce_qy": "0"}], {}) == {"A.KS": 0}
+    assert not direct_positions(pair, [{**row, "inv_prm": "타법인", "trmend_blce_qy": "100"}], {})
+    assert not direct_positions(pair, [{**row, "share_unit": "천주"}], {})
+    assert not direct_positions(pair, [{**row, "inv_prm": "투자법인(우선주)"}], {})
+    assert not direct_positions(pair, [row, {**row, "inv_prm": "투자법인(우선주)"}], {})
+    assert not direct_positions({"subsidiaries": [{**sub, "skipQtyCheck": True}]}, [row], {})
+
+
+def test_secondary_source_uses_direct_owner_class_and_date():
+    row = {"stlm_dt": "2026-06-30", "rcept_no": "20260814000001", "nm": "주식회사 모회사",
+           "stock_knd": "보통주", "trmend_posesn_stock_co": "23"}
+    kinds = {"보통주"}
+    rows = [row, {**row, "nm": "모회사 계열사"}, {**row, "stock_knd": "우선주"}]
+    assert shareholder_position(rows, "2026-06-30", {"모회사"}, kinds) == (23, "20260814000001")
+    assert shareholder_position(rows, "2026-03-31", {"모회사"}, kinds) is None
+
+
+def test_verified_basket_stops_carrying_forward_when_filing_is_too_old():
+    import pandas as pd
+
+    from pipeline.share_history import align_share_history
+
+    snapshots = pd.to_datetime(["2025-01-01", "2026-01-01"])
+    rows = pd.DataFrame({"observedAt": snapshots, "AAPL": [10, 12]}, index=snapshots)
+    requested = pd.to_datetime(["2025-01-02", "2025-06-30", "2025-07-11", "2026-01-01"])
+    assert align_share_history(rows, requested)["AAPL"].tolist() == [10, 10, 12]

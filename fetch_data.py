@@ -45,6 +45,7 @@ from pipeline.core import (
     trailing_percentile,
     write_atomic,
 )
+from pipeline.share_history import align_share_history, load_share_histories
 from price_api import download_close_frame as download_internal_close_frame
 from price_revisions import has_price_revision, require_complete_refresh
 
@@ -78,6 +79,8 @@ __all__ = [
 ]
 
 CONFIG_PATH = Path(__file__).parent / "config.json"
+SHARE_HISTORY_PATH = CONFIG_PATH.with_name("share_history.json")
+DISCLOSED_HOLDINGS_PATH = CONFIG_PATH.parent / "data" / "disclosed_holdings.json"
 with open(CONFIG_PATH, encoding="utf-8") as f:
     PAIRS = json.load(f)
 
@@ -348,6 +351,18 @@ def main():
             if p.get("id") and not p.get("isAverage")
         }
 
+    share_histories = load_share_histories(SHARE_HISTORY_PATH, PAIRS, DISCLOSED_HOLDINGS_PATH)
+    valid_from_map = {
+        pair_id: max((pair.get("validFrom") or "").strip(),
+                     share_histories[pair_id][1]["from"] if pair_id in share_histories else "")
+        for pair_id, pair in pair_config_map.items()
+    }
+    share_revision_ids = {
+        pair_id for pair_id, previous in previous_pairs.items()
+        if pair_id in pair_config_map
+        and previous.get("shareHistory") != share_histories.get(pair_id, (None, None))[1]
+    }
+
     existing_history = {}
     if existing:
         for p in existing.get('pairs', []):
@@ -405,9 +420,12 @@ def main():
     price_revision_ids.update(args.refresh_pairs)
     if price_revision_ids - set(pair_config_map):
         raise ValueError(f"알 수 없는 재조회 종목: {price_revision_ids - set(pair_config_map)}")
-    rebuild_ids.update(price_revision_ids)
+    refresh_ids = price_revision_ids | share_revision_ids
+    rebuild_ids.update(refresh_ids)
     if price_revision_ids:
         print(f"가격 기준 변경으로 전체 재계산: {', '.join(sorted(price_revision_ids))}")
+    if share_revision_ids:
+        print(f"공시 보유수량 변경으로 전체 재계산: {', '.join(sorted(share_revision_ids))}")
 
     # 재수집 대상 종목만 전체 기간을 별도로 받아 합류시킨다 (다른 종목은 증분 유지).
     if rebuild_ids and existing_history:
@@ -440,6 +458,8 @@ def main():
                 close = merge_close_frames(close, [full_close])
 
     if close.empty:
+        if refresh_ids:
+            raise ValueError(f"전체 이력 재수집 실패: {sorted(refresh_ids)}")
         if existing:
             print("새 데이터 없음. 기존 data.js를 유지합니다.")
             return
@@ -472,31 +492,37 @@ def main():
 
         holding_close = window_series(close[ht].dropna())
         common_dates = holding_close.index
+        valid_from = valid_from_map[pair["id"]]
+        if valid_from:
+            common_dates = common_dates[common_dates >= pd.Timestamp(valid_from)]
+        share_timeline, share_basis = share_histories.get(pair["id"], (None, None))
+        share_rows = None
+        if share_timeline is not None:
+            share_rows = align_share_history(share_timeline, common_dates)
+            common_dates = share_rows.index
 
         # 각 자회사의 가격 시리즈 수집 및 공통 날짜 계산
         sub_series = {}
         skip = False
         for sub in subs:
             st = sub["ticker"]
-            if st not in close.columns:
+            zero_dates = share_rows.index[share_rows[st] == 0] if share_rows is not None else common_dates[:0]
+            if st not in close.columns and zero_dates.empty:
                 print(f"  WARNING: Subsidiary ticker {st} not found, skipping {pair['name']}")
                 skip = True
                 break
-            s = window_series(close[st].dropna())
+            s = window_series(close[st].dropna()) if st in close.columns else pd.Series(dtype=float)
             sub_series[st] = s
-            common_dates = common_dates.intersection(s.index)
+            common_dates = common_dates.intersection(s.index.union(zero_dates))
 
         if skip:
             continue
 
-        # validFrom(현 지분 구조 성립일) 이전 구간은 생성하지 않는다 — 현재
-        # 지분·주식수의 소급 적용으로 생기는 허구 비율(C2) 방지.
-        valid_from = (pair.get("validFrom") or "").strip()
-        if valid_from:
-            common_dates = common_dates[common_dates >= pd.Timestamp(valid_from)]
-
         # 해외 종목이 있으면 환율 데이터와도 교차
         has_foreign = any(not is_korean(sub["ticker"]) for sub in subs)
+        if has_foreign and (fx_rate is None or fx_rate.empty):
+            print(f"  WARNING: FX not found, skipping {pair['name']}")
+            continue
         if has_foreign and fx_rate is not None:
             common_dates = common_dates.intersection(fx_rate.index)
 
@@ -506,6 +532,9 @@ def main():
 
         h = holding_close.loc[common_dates]
         adjusted_shares = get_holding_adjusted_shares(pair)
+        if share_rows is not None:
+            share_rows = share_rows.loc[common_dates]
+            adjusted_shares = share_rows["adjustedShares"]
 
         # 보유지분가치 합산 (모든 자회사)
         holding_value_series = pd.Series(0.0, index=common_dates)
@@ -513,10 +542,11 @@ def main():
         sub_ratio_series = {}
         for sub in subs:
             st = sub["ticker"]
-            s = sub_series[st].loc[common_dates]
+            s = sub_series[st].reindex(common_dates, fill_value=0)
             if not is_korean(st) and fx_rate is not None:
                 s = s * fx_rate.loc[common_dates]
-            value_series = sub["sharesHeld"] * s
+            shares_held = share_rows[st] if share_rows is not None else sub["sharesHeld"]
+            value_series = shares_held * s
             sub_value_series[st] = value_series
             holding_value_series = holding_value_series + value_series
 
@@ -550,7 +580,7 @@ def main():
             }
 
             if len(subs) == 1:
-                sp = float(sub_series[subs[0]["ticker"]].loc[date])
+                sp = float(sub_series[subs[0]["ticker"]].get(date, 0))
                 if not is_korean(subs[0]["ticker"]) and fx_rate is not None:
                     sp *= float(fx_rate.loc[date])
                 entry["subsidiaryPrice"] = round(sp, 0)
@@ -558,7 +588,7 @@ def main():
                 entry["subsidiaries"] = []
                 for sub in subs:
                     st = sub["ticker"]
-                    sp = float(sub_series[st].loc[date])
+                    sp = float(sub_series[st].get(date, 0))
                     if not is_korean(st) and fx_rate is not None:
                         sp *= float(fx_rate.loc[date])
                     sv = float(sub_value_series[st].loc[date]) / 1e8
@@ -572,11 +602,24 @@ def main():
 
             history.append(entry)
 
-        if pair["id"] in price_revision_ids:
-            dropped_dates = require_complete_refresh(history, [
+        if pair["id"] in refresh_ids:
+            old_history = [
                 row for row in previous_pairs.get(pair["id"], {}).get("history", [])
                 if not valid_from or row["date"] >= valid_from
-            ], pair["id"])
+            ]
+            if share_timeline is not None and old_history:
+                covered_dates = align_share_history(share_timeline, pd.to_datetime(
+                    [row["date"] for row in old_history]
+                )).index.strftime("%Y-%m-%d")
+                covered = set(covered_dates)
+                old_history = [row for row in old_history if row["date"] in covered]
+            try:
+                dropped_dates = require_complete_refresh(history, old_history, pair["id"])
+            except ValueError as exc:
+                if args.full or pair["id"] in price_revision_ids:
+                    raise
+                print(f"  WARNING: {exc} 다음 갱신에서 다시 시도합니다.")
+                continue
             if dropped_dates:
                 print(
                     f"  WARNING: {pair['name']}: 원천에 없는 과거 {len(dropped_dates)}일 제외 "
@@ -585,7 +628,7 @@ def main():
 
         # 기존 히스토리와 병합 (validFrom 이전 구간은 기존 데이터에서도 제거)
         history, trend_recompute_idx = merge_pair_history(
-            history, None if pair["id"] in price_revision_ids else existing_history.get(pair["id"]),
+            history, None if pair["id"] in refresh_ids else existing_history.get(pair["id"]),
             valid_from
         )
 
@@ -642,6 +685,8 @@ def main():
             "current": current,
             "history": history,
         }
+        if share_basis:
+            pair_data["shareHistory"] = share_basis
         pairs_result.append(pair_data)
 
         print(
@@ -650,9 +695,9 @@ def main():
             f"({'↑' if ratio_change > 0 else '↓'}{abs(ratio_change):.2f}%p)"
         )
 
-    missing_refresh = price_revision_ids - {p["id"] for p in pairs_result}
+    missing_refresh = (refresh_ids if args.full else price_revision_ids) - {p["id"] for p in pairs_result}
     if missing_refresh:
-        raise ValueError(f"가격 기준 변경 종목 재수집 실패: {sorted(missing_refresh)}")
+        raise ValueError(f"전체 이력 재수집 실패: {sorted(missing_refresh)}")
 
     # 새 데이터가 없는 기존 종목 유지 (config에서 빠진 종목은 그대로 탈락시킨다)
     if existing:
@@ -680,7 +725,6 @@ def main():
     pairs_result.sort(key=lambda p: p["current"]["ratio"], reverse=True)
 
     # 데이터 품질 가드 — 기존 기록을 후퇴시키는 결과면 쓰지 않고 실패한다.
-    valid_from_map = {p["id"]: (p.get("validFrom") or "").strip() for p in PAIRS}
     errors, warnings = check_history_regressions(
         previous_pairs, pairs_result, rebuild_ids, valid_from_map
     )

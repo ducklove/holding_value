@@ -1,0 +1,63 @@
+name: Update Disclosed Holdings
+
+on:
+  schedule:
+    - cron: "30 20 * * 1"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: First balance-sheet year to scan
+        default: "2015"
+        type: string
+      rescan:
+        description: Retry previously checked disclosures
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Collect periodic disclosures
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          SINCE: ${{ inputs.since || '2015' }}
+          RESCAN: ${{ inputs.rescan }}
+        run: |
+          options=(--since "$SINCE")
+          if [[ "$RESCAN" == "true" ]]; then
+            options+=(--rescan)
+          fi
+          python fetch_share_history.py "${options[@]}"
+      - name: Rebuild chart data and publish
+        run: |
+          git add data/disclosed_holdings.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          HOLDING_VALUE_PRICE_API=false python fetch_data.py
+          python publish_summary.py
+          git add data.js data/history data/summary.json summary.json version.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "자동 업데이트: 결산일별 보유수량 공시 및 비율 추이 갱신"
+          for attempt in 1 2 3 4; do
+            git pull --rebase origin master && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep "$((attempt * 2))"
+          done
+          exit 1

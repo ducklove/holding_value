@@ -299,3 +299,54 @@ def test_split_summary_contains_only_recent_percentile_dates_and_ratios(tmp_path
     assert "percentileHistory" not in summary["pairs"][2]
     full = json.loads((tmp_path / "history" / "demo.json").read_text())
     assert len(full["dates"]) == 3
+
+
+def test_disclosed_shares_rebuild_and_apply_from_each_balance_date(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    import pandas as pd
+
+    pair_config = {
+        "id": "demo", "name": "demo", "holdingName": "demo", "holdingTicker": "000001.KS",
+        "holdingTotalShares": 100000, "holdingTreasuryShares": 0,
+        "subsidiaries": [{"name": "Investee", "ticker": "AAPL", "sharesHeld": 45}],
+    }
+    filing = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250201000001"
+    snapshots = [
+        {"date": "2025-01-02", "source": filing, "shares": {"AAPL": 10}, "adjustedShares": 100000},
+        {"date": "2025-01-04", "source": filing, "shares": {"AAPL": 45}, "adjustedShares": 90000},
+    ]
+    prices = pd.DataFrame(
+        {"000001.KS": 1000.0, "AAPL": 1000.0, "USDKRW=X": 1000.0},
+        index=pd.to_datetime(["2024-12-31", "2025-01-02", "2025-01-03", "2025-01-06"]),
+    )
+    baseline = pair("demo", [entry("2024-12-31", 45.0), entry("2025-01-02", 45.0), entry("2025-01-06", 45.0)])
+    output = tmp_path / "data.js"
+    source = tmp_path / "share_history.json"
+    source.write_text(json.dumps({"demo": {"snapshots": snapshots, "splits": {"AAPL": {"2025-01-03": 4}}}}))
+    output.write_text("const STOCK_DATA = " + json.dumps({"pairs": [baseline]}) + ";")
+    monkeypatch.setattr(sys, "argv", ["fetch_data.py"])
+    monkeypatch.setattr(fetch_data, "PAIRS", [pair_config])
+    monkeypatch.setattr(fetch_data, "SHARE_HISTORY_PATH", source)
+    monkeypatch.setattr(fetch_data, "OUTPUT_PATH", output)
+    monkeypatch.setattr(fetch_data, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(fetch_data, "HISTORY_DIR", tmp_path / "history")
+    monkeypatch.setattr(fetch_data, "download_close_prices", lambda tickers, options: prices)
+
+    fetch_data.main()
+
+    result = fetch_data.parse_existing_data()["pairs"][0]
+    assert result["shareHistory"]["asOf"] == "2025-01-04"
+    assert [(row["date"], row["ratio"]) for row in result["history"]] == [
+        ("2025-01-02", 40.0), ("2025-01-03", 40.0), ("2025-01-06", 50.0),
+    ]
+    assert result["current"]["holdingValue"] == 0.5  # 억 원
+    assert result["current"]["marketCap"] == 0.9
+
+    # A corrected report may replace a date before the incremental price window.
+    snapshots[0]["shares"]["AAPL"] = 9
+    source.write_text(json.dumps({"demo": {"snapshots": snapshots, "splits": {"AAPL": {"2025-01-03": 4}}}}))
+    fetch_data.main()
+    result = fetch_data.parse_existing_data()["pairs"][0]
+    assert [row["ratio"] for row in result["history"]] == [36.0, 36.0, 50.0]

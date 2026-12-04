@@ -738,6 +738,16 @@ vc-shell > .hub-link { margin: 4px 24px; }
   font-size: 17px;
   font-weight: 600;
 }
+.chart-basis {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.chart-basis:empty {
+  display: none;
+}
+.chart-basis a {
+  color: inherit;
+}
 .chart-legend {
   display: flex;
   flex-wrap: wrap;

@@ -60,7 +60,7 @@ function renderChartLegend(items, el) {
 }
 
 // --- 캔버스 드로잉 프리미티브 (상태 비의존 — 인자만 사용) ---
-function drawSingleRatioChart(ctx, hist, xs, colors, pad, cW, cH, chartMin, rangeS) {
+function drawSingleRatioChart(ctx, hist, xs, colors, pad, cH, chartMin, rangeS) {
   const gradient = ctx.createLinearGradient(0, pad.top, 0, pad.top + cH);
   gradient.addColorStop(0, colors.ratioFillStart);
   gradient.addColorStop(1, colors.ratioFillEnd);
@@ -71,9 +71,8 @@ function drawSingleRatioChart(ctx, hist, xs, colors, pad, cW, cH, chartMin, rang
     if (i === 0) ctx.moveTo(xs[i], y);
     else ctx.lineTo(xs[i], y);
   }
-  const lastX = pad.left + cW;
-  ctx.lineTo(lastX, pad.top + cH);
-  ctx.lineTo(pad.left, pad.top + cH);
+  ctx.lineTo(xs[xs.length - 1], pad.top + cH);
+  ctx.lineTo(xs[0], pad.top + cH);
   ctx.closePath();
   ctx.fillStyle = gradient;
   ctx.fill();
@@ -179,6 +178,20 @@ function createDashboardCharts(app) {
     const p = app.pairs[app.selectedIdx];
     document.getElementById('chartTitle').textContent = p.name + ' 비율 추이';
     const legendEl = document.getElementById('chartLegend');
+    const basisEl = document.getElementById('chartBasis');
+    const shareHistory = p.shareHistory;
+    if (shareHistory && /^https:\/\/(dart\.fss\.or\.kr|kind\.krx\.co\.kr)\//.test(shareHistory.source)) {
+      const filing = document.createElement('a');
+      filing.href = shareHistory.source;
+      filing.target = '_blank';
+      filing.rel = 'noopener noreferrer';
+      filing.textContent = '최근 공시 기준일 ' + shareHistory.asOf;
+      const carry = shareHistory.maxAgeDays ? ' · 공시 공백은 최대 ' + shareHistory.maxAgeDays + '일 추정' : '';
+      basisEl.replaceChildren('공시 기말 수량으로 일별 추정 · ', filing, carry);
+    } else {
+      basisEl.textContent = p.isAverage ? '종목별 공시 이력 및 현재 수량 기준 추정 포함'
+        : '공시 수량 미확인 · 현재 보유수량 기준 추정';
+    }
 
     const canvas = document.getElementById('chart');
     canvas.setAttribute('aria-label', p.name + '의 보유지분가치/시가총액 비율 추이 선 차트');
@@ -320,14 +333,27 @@ function createDashboardCharts(app) {
     ctx.textAlign = 'center';
     drawTimeAxisLabels(ctx, hist, xs, pad.left, cW, H - pad.bottom + 20);
 
-    if (isStacked) {
-      drawStackedRatioChart(ctx, hist, xs, stackedSubs, palette, colors, pad, cW, cH, chartMin, rangeS);
-    } else {
-      drawSingleRatioChart(ctx, hist, xs, colors, pad, cW, cH, chartMin, rangeS);
+    const gaps = new Set();
+    if (shareHistory) {
+      for (let i = 1; i < hist.length; i++) {
+        if (Date.parse(hist[i].date) - Date.parse(hist[i - 1].date) > 21 * 86400000) gaps.add(i);
+      }
     }
-
-    drawTrendLine(ctx, hist, xs, trendLines.sma.values, colors.smaLine, pad, cH, chartMin, rangeS, [10, 6], 2);
-    drawTrendLine(ctx, hist, xs, trendLines.ema.values, colors.emaLine, pad, cH, chartMin, rangeS, [], 2);
+    let segmentStart = 0;
+    for (const end of [...gaps, hist.length]) {
+      const segment = hist.slice(segmentStart, end);
+      const positions = xs.slice(segmentStart, end);
+      if (isStacked) {
+        drawStackedRatioChart(ctx, segment, positions, stackedSubs, palette, colors, pad, cW, cH, chartMin, rangeS);
+      } else {
+        drawSingleRatioChart(ctx, segment, positions, colors, pad, cH, chartMin, rangeS);
+      }
+      drawTrendLine(ctx, segment, positions, trendLines.sma.values.slice(segmentStart, end),
+        colors.smaLine, pad, cH, chartMin, rangeS, [10, 6], 2);
+      drawTrendLine(ctx, segment, positions, trendLines.ema.values.slice(segmentStart, end),
+        colors.emaLine, pad, cH, chartMin, rangeS, [], 2);
+      segmentStart = end;
+    }
 
     // Tooltip interaction
     const tooltip = document.getElementById('tooltip');
@@ -340,6 +366,10 @@ function createDashboardCharts(app) {
         return;
       }
       const idx = nearestIndexForX(xs, mx);
+      if ((gaps.has(idx) && mx < xs[idx] - 5) || (gaps.has(idx + 1) && mx > xs[idx] + 5)) {
+        tooltip.classList.remove('visible');
+        return;
+      }
       const d = hist[idx];
       if (!d) return;
 
