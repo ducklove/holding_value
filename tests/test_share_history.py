@@ -48,6 +48,7 @@ def test_disclosed_positions_never_use_current_quantity_to_identify_holding():
     assert not direct_positions(pair, [{**row, "inv_prm": "투자법인(우선주)"}], {})
     assert not direct_positions(pair, [row, {**row, "inv_prm": "투자법인(우선주)"}], {})
     assert not direct_positions({"subsidiaries": [{**sub, "skipQtyCheck": True}]}, [row], {})
+    assert not direct_positions({"subsidiaries": [{**sub, "dartPositionSource": "shareholder"}]}, [row], {})
 
 
 def test_secondary_source_uses_direct_owner_class_and_date():

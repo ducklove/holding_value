@@ -93,6 +93,8 @@ def direct_positions(pair, rows, codes):
     for sub in pair["subsidiaries"]:
         if sub.get("skipQtyCheck"):
             continue  # A carrying-value alias can point to a different, indirect holding.
+        if sub.get("dartPositionSource") == "shareholder":
+            continue  # The parent's investment row combines multiple share classes.
         ticker = sub["ticker"]
         dart_name = codes.get(ticker.split(".")[0], {}).get("corpName")
         matched = match_investment_rows(sub, rows, dart_name)
