@@ -272,7 +272,20 @@ def test_downsample_collapses_old_region_to_weekly():
     )
     result = fetch_data.downsample_history(history)
     dates = [e["date"] for e in result]
-    assert dates == ["2020-01-08", "2020-01-14", "2026-01-05", "2026-01-06"]
+    assert dates == ["2020-01-06", "2020-01-08", "2020-01-14", "2026-01-05", "2026-01-06"]
+    assert fetch_data.downsample_history(result) == result
+
+
+def test_weekly_history_prefers_disclosed_quantity_over_later_estimate():
+    history = [
+        entry("2020-01-06", 10.0, historyBasis="archive"),
+        entry("2020-01-08", 20.0, shareDate="2019-12-31"),
+        entry("2020-01-10", 30.0, historyBasis="archive"),
+        entry("2026-01-05", 50.0),
+    ]
+    result = fetch_data.downsample_history(history)
+    assert [row["date"] for row in result] == ["2020-01-06", "2020-01-08", "2026-01-05"]
+    assert fetch_data.downsample_history(result) == result
 
 
 def test_split_summary_contains_only_recent_percentile_dates_and_ratios(tmp_path, monkeypatch):

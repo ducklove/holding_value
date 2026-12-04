@@ -166,11 +166,14 @@ def downsample_history(history):
         iso = date.isocalendar()
         week_key = (iso.year, iso.week)
         if weekly and week_key == current_week:
-            weekly[-1] = entry
+            if entry.get("shareDate") or not weekly[-1].get("shareDate"):
+                weekly[-1] = entry
         else:
             weekly.append(entry)
             current_week = week_key
 
+    if weekly[0]["date"] != history[0]["date"]:
+        weekly.insert(0, history[0])
     return weekly + recent
 
 
