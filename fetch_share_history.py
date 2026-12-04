@@ -16,8 +16,10 @@ import yfinance as yf
 from fin_commons.jsonio import atomic_write_text
 from fin_commons.timeutil import KST
 
-from fetch_fundamentals import CONFIG_PATH, OVERRIDES_PATH, ROOT, load_corp_codes, request_json
+from fetch_data import alternate_korean_ticker
+from fetch_fundamentals import CONFIG_PATH, OVERRIDES_PATH, ROOT, load_corp_codes, request_bytes, request_json
 from pipeline.dart_investments import DART_URL, read_original_share_inputs
+from pipeline.dart_original_archive import read_archive_inputs
 from pipeline.fundamentals import DART_MIN_YEAR, apply_overrides, match_investment_rows, to_amount
 
 OUTPUT_PATH = ROOT / "data" / "disclosed_holdings.json"
@@ -145,12 +147,17 @@ def fetch_snapshot(pair, day, receipt, key, corp_code, codes):
     try:
         rows, original_denominator = read_original_share_inputs(receipt, day, include_denominator=not denominator)
     except (OSError, UnicodeError) as exc:
-        rows, original_denominator = [], None
         unavailable = exc
-        if not denominator:
+        if key:
+            rows, original_denominator = read_archive_inputs(
+                request_bytes("document.xml", {"rcept_no": receipt}, key), receipt, day,
+            )
+        else:
             raise
     denominator = denominator or original_denominator
     if not denominator:
+        if unavailable and not rows:
+            raise unavailable
         return None
     shares = direct_positions(pair, rows, codes)
     sources = {ticker: filing_url(receipt) for ticker in shares}
@@ -179,7 +186,7 @@ def fetch_snapshot(pair, day, receipt, key, corp_code, codes):
     }
 
 
-def price_split_events(tickers, start):
+def download_split_events(tickers, start):
     """The action series and the historical price workflow use the same Yahoo price basis."""
     events = {}
     gaps = {}
@@ -202,6 +209,18 @@ def price_split_events(tickers, start):
                 [max((day for day in traded if day < split_date), default=start), split_date]
                 for split_date in events[ticker]
             ]
+    return events, gaps
+
+
+def price_split_events(tickers, start):
+    events, gaps = download_split_events(tickers, start)
+    alternatives = {ticker: other for ticker in sorted(tickers - events.keys())
+                    if (other := alternate_korean_ticker(ticker))}
+    if alternatives:
+        alternative_events, alternative_gaps = download_split_events(set(alternatives.values()), start)
+        for ticker, other in alternatives.items():
+            if other in alternative_events:
+                events[ticker], gaps[ticker] = alternative_events[other], alternative_gaps[other]
     return events, gaps
 
 

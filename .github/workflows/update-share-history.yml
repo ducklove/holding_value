@@ -13,6 +13,10 @@ on:
         description: Retry previously checked disclosures
         default: false
         type: boolean
+      only:
+        description: Optional space-separated pair IDs
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -37,10 +41,15 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           SINCE: ${{ inputs.since || '2015' }}
           RESCAN: ${{ inputs.rescan }}
+          SELECTED_PAIRS: ${{ inputs.only }}
         run: |
           options=(--since "$SINCE")
           if [[ "$RESCAN" == "true" ]]; then
             options+=(--rescan)
+          fi
+          if [[ -n "$SELECTED_PAIRS" ]]; then
+            read -r -a pair_ids <<< "$SELECTED_PAIRS"
+            options+=(--only "${pair_ids[@]}")
           fi
           python fetch_share_history.py "${options[@]}"
       - name: Rebuild chart data and publish

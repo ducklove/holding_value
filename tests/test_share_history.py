@@ -1,6 +1,9 @@
 from datetime import date
+from io import BytesIO
+from zipfile import ZipFile
 
 from fetch_share_history import ambiguous_basis_dates, common_shares, direct_positions, periodic_filings, shareholder_position
+from pipeline.dart_original_archive import read_archive_inputs
 
 
 def test_periodic_filings_use_balance_date_and_latest_correction(monkeypatch):
@@ -70,3 +73,30 @@ def test_suspended_trading_can_hide_the_legal_split_date():
     gaps = {"PARENT": [], "INVESTEE": [("2026-09-14", "2026-10-20")]}
     assert ambiguous_basis_dates(statements, "PARENT", gaps) == ["2026-09-30"]
     assert ambiguous_basis_dates([{"date": dates[1], "shares": {"INVESTEE": 0}}], "PARENT", gaps) == []
+
+
+def test_archive_reads_original_tables_without_public_viewer():
+    receipt = "20261116000731"
+    cells = ["투자처㈜", "상장", "2012.01.27", "경영참여", "20", "102", "10", "32",
+             "-", "-", "-", "101", "10", "50", "50", "60"]
+    investment = "".join(f"<TU>{cell}</TU>" for cell in cells)
+    report = f"""<DOCUMENT>
+      <SECTION-2><TITLE>4. 주식의 총수 등</TITLE><TABLE>
+        <TR><TH>보통주</TH><TH>종류주</TH><TH>합계</TH></TR>
+        <TR><TD>Ⅳ. 발행주식의 총수</TD><TU>300</TU><TU>0</TU><TU>300</TU></TR>
+        <TR><TD>Ⅴ. 자기주식수</TD><TU>50</TU><TU>0</TU><TU>50</TU></TR>
+        <TR><TD>Ⅵ. 유통주식수</TD><TU>250</TU><TU>0</TU><TU>250</TU></TR>
+      </TABLE></SECTION-2>
+      <SECTION-2><TITLE>3. 타법인출자 현황(상세)</TITLE><TABLE>
+        <TR><TD>(기준일 :</TD><TD>2026년 09월 30일</TD><TD>(단위 : 백만원, 주, %)</TD></TR>
+        <TR><TH>기말잔액</TH></TR><TR>{investment}</TR>
+      </TABLE></SECTION-2></DOCUMENT>"""
+    packed = BytesIO()
+    with ZipFile(packed, "w") as archive:
+        archive.writestr("attachment.xml", "<DOCUMENT/>")
+        archive.writestr(f"{receipt}.xml", report)
+    rows, denominator = read_archive_inputs(packed.getvalue(), receipt, "2026-09-30")
+    assert denominator == 250
+    assert rows[0]["share_unit"] == "주"
+    assert rows[0]["trmend_blce_qy"] == 101
+    assert not read_archive_inputs(packed.getvalue(), receipt, "2026-06-30")[0]
