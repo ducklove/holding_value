@@ -2,7 +2,10 @@ from datetime import date
 from io import BytesIO
 from zipfile import ZipFile
 
-from fetch_share_history import ambiguous_basis_dates, common_shares, direct_positions, periodic_filings, shareholder_position
+from fetch_share_history import (
+    ambiguous_basis_dates, common_shares, direct_positions, filing_url, periodic_filings, refresh_pair,
+    shareholder_position,
+)
 from pipeline.dart_original_archive import read_archive_inputs
 
 
@@ -73,6 +76,19 @@ def test_suspended_trading_can_hide_the_legal_split_date():
     gaps = {"PARENT": [], "INVESTEE": [("2026-09-14", "2026-10-20")]}
     assert ambiguous_basis_dates(statements, "PARENT", gaps) == ["2026-09-30"]
     assert ambiguous_basis_dates([{"date": dates[1], "shares": {"INVESTEE": 0}}], "PARENT", gaps) == []
+
+
+def test_missing_repeat_of_same_report_preserves_verified_position(monkeypatch):
+    day, receipt = "2026-06-30", "20260814000001"
+    pair = {"holdingTicker": "PARENT", "subsidiaries": [{"ticker": "INVESTEE"}]}
+    snapshot = {"date": day, "shares": {"INVESTEE": 10}, "source": filing_url(receipt)}
+    monkeypatch.setattr("fetch_share_history.fetch_snapshot", lambda *args: snapshot)
+    first = refresh_pair(pair, {}, {day: receipt}, "key", "corp", {})
+    monkeypatch.setattr("fetch_share_history.fetch_snapshot", lambda *args: None)
+    second = refresh_pair(pair, first, {day: receipt}, "key", "corp", {})
+    assert second["snapshots"] == [snapshot]
+    corrected = refresh_pair(pair, first, {day: "20260814000002"}, "key", "corp", {})
+    assert not corrected["snapshots"]
 
 
 def test_archive_reads_original_tables_without_public_viewer():

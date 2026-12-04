@@ -254,7 +254,7 @@ def refresh_pair(pair, previous, filings, key, corp_code, codes, *, rescan=False
             continue  # Keep the previous verified observation and retry next time.
         if snapshot is not None:
             snapshots[day] = snapshot
-        elif key:
+        elif key and snapshots.get(day, {}).get("source") != filing_url(receipt):
             snapshots.pop(day, None)  # A final correction can withdraw previous numbers.
         if key:
             checked[day] = receipt
