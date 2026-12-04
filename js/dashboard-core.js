@@ -308,6 +308,7 @@ function getStackedSubsidiarySeries(hist) {
 }
 
 function historyBasisLabel(entry) {
+  if (entry.historyBasis === 'preChange' && entry.shareDate) return '구조 변경 전 · 공시 수량';
   if (entry.shareDate) return '공시 기말 수량';
   if (entry.historyBasis === 'preChange') return '구조 변경 전 추정';
   if (entry.historyBasis === 'archive') return '기존 산식 추정';

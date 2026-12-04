@@ -328,7 +328,7 @@
     "holdingName": "한화",
     "holdingTicker": "000880.KS",
     "holdingTotalShares": 53328897,
-    "holdingTreasuryShares": 856522,
+    "holdingTreasuryShares": 895293,
     "subsidiaries": [
       {
         "name": "한화에어로스페이스",
@@ -338,7 +338,7 @@
       {
         "name": "한화솔루션",
         "ticker": "009830.KS",
-        "sharesHeld": 80999600
+        "sharesHeld": 80357854
       },
       {
         "name": "고려아연",
@@ -346,7 +346,7 @@
         "sharesHeld": 238358
       }
     ],
-    "holdingAdjustedShares": 52472375,
+    "holdingAdjustedShares": 52433604,
     "validFrom": "2026-08-25"
   },
   {

@@ -1,4 +1,10 @@
 {
+  "hanwha": {
+    "snapshots": [
+      {"date": "2026-08-25", "shares": {"012450.KS": 16595161, "009830.KS": 80357854, "010130.KS": 238358}, "adjustedShares": 52433604, "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261112000498", "shareSources": {"009830.KS": "https://kind.krx.co.kr/external/2026/07/30/000566/20260730001329/10800.htm"}},
+      {"date": "2026-09-30", "shares": {"012450.KS": 16595161, "009830.KS": 80357854, "010130.KS": 238358}, "adjustedShares": 52433604, "source": "https://kind.krx.co.kr/external/2026/11/30/000838/20261130001847/11013.htm", "shareSources": {"009830.KS": "https://kind.krx.co.kr/external/2026/11/12/000764/20261112001494/11013.htm"}}
+    ]
+  },
   "chokwang_brk": {
     "estimateFrom": "2014-12-31",
     "splits": {"AAPL": {"2020-08-31": 4}},

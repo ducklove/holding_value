@@ -180,19 +180,20 @@ function createDashboardCharts(app) {
     const legendEl = document.getElementById('chartLegend');
     const basisEl = document.getElementById('chartBasis');
     const shareHistory = p.shareHistory;
+    const hasPreChange = p.hasPreChangeHistory || p.history.some(row => row.historyBasis === 'preChange');
     if (shareHistory && /^https:\/\/(dart\.fss\.or\.kr|kind\.krx\.co\.kr)\//.test(shareHistory.source)) {
       const filing = document.createElement('a');
       filing.href = shareHistory.source;
       filing.target = '_blank';
       filing.rel = 'noopener noreferrer';
       filing.textContent = '최근 공시 기준일 ' + shareHistory.asOf;
-      basisEl.replaceChildren('실선 공시 수량 · 점선 수량 추정 · ', filing);
+      basisEl.replaceChildren(hasPreChange
+        ? '실선 현 구조 공시 수량 · 점선 구조 변경 전 또는 수량 추정 · '
+        : '실선 공시 수량 · 점선 수량 추정 · ', filing);
     } else {
       basisEl.textContent = p.isAverage ? '종목별 공시 이력 및 현재 수량 기준 추정 포함'
         : '공시 수량 미확인 · 현재 보유수량 기준 추정';
-    }
-    if (p.hasPreChangeHistory || p.history.some(row => row.historyBasis === 'preChange')) {
-      basisEl.append(' · 점선은 구조 변경 전 추정');
+      if (hasPreChange) basisEl.append(' · 구조 변경 전 구간은 점선');
     }
 
     const canvas = document.getElementById('chart');
@@ -343,7 +344,8 @@ function createDashboardCharts(app) {
       const previous = hist[i - 1];
       const next = hist[i];
       const preChangeBoundary = (previous.historyBasis === 'preChange') !== (next.historyBasis === 'preChange');
-      if (preChangeBoundary || (shareHistory && Date.parse(next.date) - Date.parse(previous.date) > 21 * 86400000)) {
+      if (preChangeBoundary || ((shareHistory || previous.historyBasis === 'preChange')
+          && Date.parse(next.date) - Date.parse(previous.date) > 21 * 86400000)) {
         gaps.add(i);
       }
       if (gaps.has(i) || (shareHistory && !!previous.shareDate !== !!next.shareDate)) segmentEnds.push(i);
@@ -404,7 +406,7 @@ function createDashboardCharts(app) {
         if (typeof d.count === 'number') {
           ttRows += `<div class="tt-row"><span>구성 종목</span><span>${d.count}개</span></div>`;
         }
-      } else if (Array.isArray(d.subsidiaries) && d.subsidiaries.length > 1) {
+      } else if (d.subsidiaries?.length) {
         ttRows = `<div class="tt-row"><span>${escapeHtml(p.holdingName)}</span><span>${formatPrice(d.holdingPrice)}</span></div>`;
         d.subsidiaries.forEach(function(sub) {
           ttRows += `<div class="tt-row"><span>${escapeHtml(sub.name)}</span><span>${formatRatio(sub.ratio)}</span></div>`;
