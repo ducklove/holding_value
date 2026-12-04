@@ -5583,10 +5583,43 @@
         "2026-09-30": "20261116001243"
       },
       "matchKey": "7a0c6ad02198cdef7d9deea6460444faa466abd63ea92ed44141ca8d7be5b8c4",
-      "parentSplits": {
-        "2021-05-27": 0.911587
-      },
-      "snapshots": [],
+      "parentSplits": {},
+      "snapshots": [
+        {
+          "adjustedShares": 151192004,
+          "date": "2025-12-31",
+          "positionSources": {
+            "032640.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025",
+            "051900.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025",
+            "051910.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025",
+            "066570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025"
+          },
+          "shares": {
+            "032640.KS": 164422375,
+            "051900.KS": 5315500,
+            "051910.KS": 24670331,
+            "066570.KS": 57433029
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001025"
+        },
+        {
+          "adjustedShares": 151192004,
+          "date": "2026-06-30",
+          "positionSources": {
+            "032640.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972",
+            "051900.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972",
+            "051910.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972",
+            "066570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972"
+          },
+          "shares": {
+            "032640.KS": 164422375,
+            "051900.KS": 5315500,
+            "051910.KS": 24670331,
+            "066570.KS": 57433029
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002972"
+        }
+      ],
       "splits": {},
       "unverifiedBasisDates": []
     },
@@ -11133,6 +11166,17 @@
             "000660.KS": 146100000
           },
           "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230321001131"
+        },
+        {
+          "adjustedShares": 131774099,
+          "date": "2026-06-30",
+          "positionSources": {
+            "000660.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814003471"
+          },
+          "shares": {
+            "000660.KS": 146100000
+          },
+          "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814003471"
         }
       ],
       "splits": {},
