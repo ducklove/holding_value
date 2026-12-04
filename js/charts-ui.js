@@ -95,8 +95,8 @@ function drawStackedRatioChart(ctx, hist, xs, series, palette, colors, pad, cW, 
   series.forEach(function(sub, subIdx) {
     const color = palette[subIdx % palette.length];
     const nextCumulative = hist.map(function(entry, idx) {
-      const contribution = entry.subsidiaries && entry.subsidiaries[subIdx] ? entry.subsidiaries[subIdx].ratio : 0;
-      return cumulative[idx] + contribution;
+      const position = (entry.subsidiaries || []).find(row => row.name === sub.name);
+      return cumulative[idx] + (position ? position.ratio : 0);
     });
 
     ctx.beginPath();
@@ -186,11 +186,13 @@ function createDashboardCharts(app) {
       filing.target = '_blank';
       filing.rel = 'noopener noreferrer';
       filing.textContent = '최근 공시 기준일 ' + shareHistory.asOf;
-      const carry = shareHistory.maxAgeDays ? ' · 공시 공백은 최대 ' + shareHistory.maxAgeDays + '일 추정' : '';
-      basisEl.replaceChildren('공시 기말 수량으로 일별 추정 · ', filing, carry);
+      basisEl.replaceChildren('실선 공시 수량 · 점선 수량 추정 · ', filing);
     } else {
       basisEl.textContent = p.isAverage ? '종목별 공시 이력 및 현재 수량 기준 추정 포함'
         : '공시 수량 미확인 · 현재 보유수량 기준 추정';
+    }
+    if (p.hasPreChangeHistory || p.history.some(row => row.historyBasis === 'preChange')) {
+      basisEl.append(' · 점선은 구조 변경 전 추정');
     }
 
     const canvas = document.getElementById('chart');
@@ -233,7 +235,9 @@ function createDashboardCharts(app) {
     const chartMin = (isStacked ? 0 : (include100 ? Math.min(minS, 100) : minS) - chartPadding);
     const chartMax = (include100 ? Math.max(maxS, 100) : maxS) + chartPadding;
     const rangeS = chartMax - chartMin || 1;
-    const avg = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+    const comparable = hist.filter(row => row.historyBasis !== 'preChange').map(row => row.ratio);
+    const averageRatios = comparable.length ? comparable : ratios;
+    const avg = averageRatios.reduce((a, b) => a + b, 0) / averageRatios.length;
 
     const pad = { top: 20, right: 16, bottom: 36, left: 64 };
     const cW = W - pad.left - pad.right;
@@ -334,24 +338,42 @@ function createDashboardCharts(app) {
     drawTimeAxisLabels(ctx, hist, xs, pad.left, cW, H - pad.bottom + 20);
 
     const gaps = new Set();
-    if (shareHistory) {
-      for (let i = 1; i < hist.length; i++) {
-        if (Date.parse(hist[i].date) - Date.parse(hist[i - 1].date) > 21 * 86400000) gaps.add(i);
+    const segmentEnds = [];
+    for (let i = 1; i < hist.length; i++) {
+      const previous = hist[i - 1];
+      const next = hist[i];
+      const preChangeBoundary = (previous.historyBasis === 'preChange') !== (next.historyBasis === 'preChange');
+      if (preChangeBoundary || (shareHistory && Date.parse(next.date) - Date.parse(previous.date) > 21 * 86400000)) {
+        gaps.add(i);
       }
+      if (gaps.has(i) || (shareHistory && !!previous.shareDate !== !!next.shareDate)) segmentEnds.push(i);
     }
     let segmentStart = 0;
-    for (const end of [...gaps, hist.length]) {
+    for (const end of [...segmentEnds, hist.length]) {
       const segment = hist.slice(segmentStart, end);
       const positions = xs.slice(segmentStart, end);
+      ctx.save();
+      if ((shareHistory && !segment[0].shareDate) || segment[0].historyBasis === 'preChange') {
+        ctx.setLineDash([5, 3]);
+        ctx.globalAlpha = 0.72;
+      }
       if (isStacked) {
         drawStackedRatioChart(ctx, segment, positions, stackedSubs, palette, colors, pad, cW, cH, chartMin, rangeS);
       } else {
         drawSingleRatioChart(ctx, segment, positions, colors, pad, cH, chartMin, rangeS);
       }
-      drawTrendLine(ctx, segment, positions, trendLines.sma.values.slice(segmentStart, end),
-        colors.smaLine, pad, cH, chartMin, rangeS, [10, 6], 2);
-      drawTrendLine(ctx, segment, positions, trendLines.ema.values.slice(segmentStart, end),
-        colors.emaLine, pad, cH, chartMin, rangeS, [], 2);
+      if (segment.length === 1) {
+        const y = pad.top + cH - ((segment[0].ratio - chartMin) / rangeS * cH);
+        ctx.fillStyle = colors.accent;
+        ctx.fillRect(positions[0] - 1.5, y - 1.5, 3, 3);
+      }
+      ctx.restore();
+      if (segment[0].historyBasis !== 'preChange') {
+        drawTrendLine(ctx, segment, positions, trendLines.sma.values.slice(segmentStart, end),
+          colors.smaLine, pad, cH, chartMin, rangeS, [10, 6], 2);
+        drawTrendLine(ctx, segment, positions, trendLines.ema.values.slice(segmentStart, end),
+          colors.emaLine, pad, cH, chartMin, rangeS, [], 2);
+      }
       segmentStart = end;
     }
 
@@ -400,6 +422,7 @@ function createDashboardCharts(app) {
 
       tooltip.innerHTML = `
         <div class="tt-date">${d.date}</div>
+        ${p.isAverage ? '' : `<div class="tt-row"><span>${historyBasisLabel(d)}</span><span>${escapeHtml(d.shareDate || '')}</span></div>`}
         ${ttRows}
       `;
 
@@ -516,30 +539,30 @@ function createDashboardCharts(app) {
     gradient.addColorStop(0, fillStart);
     gradient.addColorStop(1, fillEnd);
 
-    ctx.beginPath();
-    for (let i = 0; i < hist.length; i++) {
-      const y = pad.top + cH - ((hist[i].holdingPrice - chartMin) / rangeP * cH);
-      if (i === 0) ctx.moveTo(xs[i], y);
-      else ctx.lineTo(xs[i], y);
+    const preChange = row => row.historyBasis === 'preChange';
+    const boundary = hist.findIndex((row, index) => index > 0 && preChange(row) !== preChange(hist[index - 1]));
+    const priceSegments = boundary < 0 ? [[0, hist.length]] : [[0, boundary], [boundary, hist.length]];
+    for (const [start, end] of priceSegments) {
+      ctx.save();
+      if (preChange(hist[start])) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      for (let i = start; i < end; i++) {
+        const y = pad.top + cH - ((hist[i].holdingPrice - chartMin) / rangeP * cH);
+        if (i === start) ctx.moveTo(xs[i], y);
+        else ctx.lineTo(xs[i], y);
+      }
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.lineTo(xs[end - 1], pad.top + cH);
+      ctx.lineTo(xs[start], pad.top + cH);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.lineTo(pad.left + cW, pad.top + cH);
-    ctx.lineTo(pad.left, pad.top + cH);
-    ctx.closePath();
-    ctx.fillStyle = gradient;
-    ctx.fill();
-
-    // Line
-    ctx.beginPath();
-    for (let i = 0; i < hist.length; i++) {
-      const y = pad.top + cH - ((hist[i].holdingPrice - chartMin) / rangeP * cH);
-      if (i === 0) ctx.moveTo(xs[i], y);
-      else ctx.lineTo(xs[i], y);
-    }
-    ctx.strokeStyle = lineColor;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.stroke();
 
     // Tooltip
     const tooltip = document.getElementById('priceTooltip');

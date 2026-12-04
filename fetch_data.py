@@ -34,6 +34,7 @@ from pipeline.core import (
     build_average_pair,
     calculate_pct_change,
     check_history_regressions,
+    comparable_history,
     downsample_history,
     find_multi_sub_backfill_ids,
     find_new_pair_ids,
@@ -42,6 +43,7 @@ from pipeline.core import (
     incremental_start,
     merge_pair_history,
     parse_date_key,
+    restore_archived_rows,
     trailing_percentile,
     write_atomic,
 )
@@ -124,11 +126,13 @@ def write_split_outputs(stock_data):
             continue
         summary_pair = {k: v for k, v in pair_data.items() if k != "history"}
         history = pair_data.get("history") or []
+        summary_pair["hasArchivedHistory"] = any(row.get("historyBasis") == "archive" for row in history)
+        summary_pair["hasPreChangeHistory"] = any(row.get("historyBasis") == "preChange" for row in history)
         # 카드도 실시간 비율로 백분위를 계산할 수 있도록 최근 3년의 날짜/비율만 제공.
         # 가격·자회사 상세를 포함한 전체 히스토리는 계속 선택 종목만 지연 로드한다.
         if history and not pair_data.get("isAverage"):
             cutoff = (parse_date_key(history[-1]["date"]) - timedelta(days=1095)).strftime("%Y-%m-%d")
-            recent = [entry for entry in history if entry["date"] >= cutoff]
+            recent = [entry for entry in comparable_history(history) if entry["date"] >= cutoff]
             summary_pair["percentileHistory"] = {
                 "dates": [entry["date"] for entry in recent],
                 "ratio": [entry["ratio"] for entry in recent],
@@ -354,7 +358,7 @@ def main():
     share_histories = load_share_histories(SHARE_HISTORY_PATH, PAIRS, DISCLOSED_HOLDINGS_PATH)
     valid_from_map = {
         pair_id: max((pair.get("validFrom") or "").strip(),
-                     share_histories[pair_id][1]["from"] if pair_id in share_histories else "")
+                     share_histories.get(pair_id, (None, {}))[1].get("estimateFrom", ""))
         for pair_id, pair in pair_config_map.items()
     }
     share_revision_ids = {
@@ -499,7 +503,6 @@ def main():
         share_rows = None
         if share_timeline is not None:
             share_rows = align_share_history(share_timeline, common_dates)
-            common_dates = share_rows.index
 
         # 각 자회사의 가격 시리즈 수집 및 공통 날짜 계산
         sub_series = {}
@@ -533,8 +536,8 @@ def main():
         h = holding_close.loc[common_dates]
         adjusted_shares = get_holding_adjusted_shares(pair)
         if share_rows is not None:
-            share_rows = share_rows.loc[common_dates]
-            adjusted_shares = share_rows["adjustedShares"]
+            share_rows = share_rows.reindex(common_dates)
+            adjusted_shares = share_rows["adjustedShares"].fillna(adjusted_shares)
 
         # 보유지분가치 합산 (모든 자회사)
         holding_value_series = pd.Series(0.0, index=common_dates)
@@ -545,7 +548,9 @@ def main():
             s = sub_series[st].reindex(common_dates, fill_value=0)
             if not is_korean(st) and fx_rate is not None:
                 s = s * fx_rate.loc[common_dates]
-            shares_held = share_rows[st] if share_rows is not None else sub["sharesHeld"]
+            shares_held = sub["sharesHeld"]
+            if share_rows is not None:
+                shares_held = share_rows[st].fillna(shares_held)
             value_series = shares_held * s
             sub_value_series[st] = value_series
             holding_value_series = holding_value_series + value_series
@@ -578,6 +583,8 @@ def main():
                 "marketCap": mc,
                 "ratio": r,
             }
+            if share_rows is not None and pd.notna(observed_at := share_rows.at[date, "observedAt"]):
+                entry["shareDate"] = observed_at.strftime("%Y-%m-%d")
 
             if len(subs) == 1:
                 sp = float(sub_series[subs[0]["ticker"]].get(date, 0))
@@ -607,12 +614,7 @@ def main():
                 row for row in previous_pairs.get(pair["id"], {}).get("history", [])
                 if not valid_from or row["date"] >= valid_from
             ]
-            if share_timeline is not None and old_history:
-                covered_dates = align_share_history(share_timeline, pd.to_datetime(
-                    [row["date"] for row in old_history]
-                )).index.strftime("%Y-%m-%d")
-                covered = set(covered_dates)
-                old_history = [row for row in old_history if row["date"] in covered]
+            old_history = [row for row in old_history if row.get("historyBasis") != "archive"]
             try:
                 dropped_dates = require_complete_refresh(history, old_history, pair["id"])
             except ValueError as exc:
@@ -631,6 +633,11 @@ def main():
             history, None if pair["id"] in refresh_ids else existing_history.get(pair["id"]),
             valid_from
         )
+        prior = previous_pairs.get(pair["id"], {}).get("history", [])
+        if any(row.get("historyBasis") in {"archive", "preChange"} for row in prior):
+            history = restore_archived_rows(history, prior, valid_from)
+            if pair["id"] in rebuild_ids:
+                trend_recompute_idx = 0
 
         if not history:
             continue
@@ -674,7 +681,7 @@ def main():
                 })
             current["subsidiaries"] = current_subs
 
-        annotate_current_percentiles(current, history)
+        annotate_current_percentiles(current, comparable_history(history))
 
         pair_data = {
             "id": pair["id"],
@@ -700,9 +707,9 @@ def main():
         raise ValueError(f"전체 이력 재수집 실패: {sorted(missing_refresh)}")
 
     # 새 데이터가 없는 기존 종목 유지 (config에서 빠진 종목은 그대로 탈락시킨다)
-    if existing:
+    if baseline:
         processed_ids = {p['id'] for p in pairs_result}
-        for p in existing.get('pairs', []):
+        for p in baseline.get('pairs', []):
             if not p.get('id') or p['id'] in processed_ids or p.get('isAverage'):
                 continue
             if p['id'] not in pair_config_map:

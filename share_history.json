@@ -1,5 +1,6 @@
 {
   "chokwang_brk": {
+    "estimateFrom": "2014-12-31",
     "splits": {"AAPL": {"2020-08-31": 4}},
     "snapshots": [
       {"date": "2014-12-31", "shares": {"BRK-A": 55, "AAPL": 22440}, "adjustedShares": 3604051, "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20150331002309"},

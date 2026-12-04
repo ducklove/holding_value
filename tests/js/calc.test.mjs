@@ -74,7 +74,7 @@ test('isKoreanTicker: .KS/.KQ 접미사만 true', () => {
 test('HISTORY_COLUMNS: 분할 히스토리 행 필드 목록', () => {
   assert.deepEqual(calc.HISTORY_COLUMNS, [
     'holdingPrice', 'subsidiaryPrice', 'holdingValue', 'marketCap',
-    'ratio', 'sma250', 'ema01', 'mean', 'count',
+    'ratio', 'sma250', 'ema01', 'mean', 'count', 'shareDate', 'historyBasis',
   ]);
 });
 

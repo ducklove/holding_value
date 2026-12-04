@@ -12,7 +12,8 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 
 // 분할 히스토리(컬럼형) 행 필드
-const HISTORY_COLUMNS = ['holdingPrice', 'subsidiaryPrice', 'holdingValue', 'marketCap', 'ratio', 'sma250', 'ema01', 'mean', 'count'];
+const HISTORY_COLUMNS = ['holdingPrice', 'subsidiaryPrice', 'holdingValue', 'marketCap', 'ratio', 'sma250', 'ema01', 'mean', 'count',
+  'shareDate', 'historyBasis'];
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);

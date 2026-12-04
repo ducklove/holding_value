@@ -35,7 +35,25 @@ HISTORY_COLUMNS = [
     "ema01",
     "mean",
     "count",
+    "shareDate",
+    "historyBasis",
 ]
+
+
+def comparable_history(history):
+    return [row for row in history if row.get("historyBasis") != "preChange"]
+
+
+def restore_archived_rows(history, previous, valid_from=""):
+    """Keep archived observations until disclosure-based values cover the same day."""
+    rows = {row["date"]: row for row in history}
+    for row in previous:
+        basis = row.get("historyBasis")
+        if basis != "preChange" and (basis != "archive" or row["date"] < valid_from):
+            continue
+        if not rows.get(row["date"], {}).get("shareDate"):
+            rows[row["date"]] = row
+    return sorted(rows.values(), key=lambda row: row["date"])
 
 
 def find_multi_sub_backfill_ids(existing, pair_config_map):
@@ -88,6 +106,10 @@ def get_holding_adjusted_shares(pair):
 
 def annotate_history_with_trends(history, start_idx=0):
     if not history:
+        return history
+    if history[0].get("historyBasis") == "preChange":
+        current_start = next((i for i, row in enumerate(history) if row.get("historyBasis") != "preChange"), len(history))
+        annotate_history_with_trends(history[current_start:], max(0, start_idx - current_start))
         return history
 
     start_idx = max(0, min(start_idx, len(history) - 1))
@@ -217,7 +239,7 @@ def build_average_history(pairs_result, min_count=MIN_AVERAGE_COUNT):
     """
     daily_ratios = defaultdict(list)
     for pair_data in pairs_result:
-        for h in pair_data["history"]:
+        for h in comparable_history(pair_data["history"]):
             daily_ratios[h["date"]].append(h["ratio"])
 
     avg_history = []

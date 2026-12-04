@@ -231,15 +231,16 @@ test('filterHistoryByDays: 0은 전체, 컷오프 필터, 표본 부족 시 전�
   assert.equal(core.filterHistoryByDays(single, 30), single);
 });
 
-test('getStackedSubsidiarySeries: 자회사 2곳 이상인 첫 행 기준 시리즈, 없으면 빈 배열', () => {
+test('getStackedSubsidiarySeries: 기간 중 변경된 자회사를 모두 표시', () => {
   assert.deepEqual(core.getStackedSubsidiarySeries([{ ratio: 1 }]), []);
   assert.deepEqual(core.getStackedSubsidiarySeries([{ subsidiaries: [{ name: '단독' }] }]), []);
   assert.deepEqual(
     core.getStackedSubsidiarySeries([
       { ratio: 1 },
       { subsidiaries: [{ name: 'A', price: 1 }, { name: 'B', price: 2 }] },
+      { subsidiaries: [{ name: 'B', price: 2 }, { name: 'C', price: 3 }] },
     ]),
-    [{ name: 'A' }, { name: 'B' }],
+    [{ name: 'A' }, { name: 'B' }, { name: 'C' }],
   );
 });
 

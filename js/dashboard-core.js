@@ -302,13 +302,16 @@ function filterHistoryByDays(hist, days) {
 }
 
 function getStackedSubsidiarySeries(hist) {
-  const sample = hist.find(function(entry) {
-    return Array.isArray(entry.subsidiaries) && entry.subsidiaries.length > 1;
-  });
-  if (!sample) return [];
-  return sample.subsidiaries.map(function(sub) {
-    return { name: sub.name };
-  });
+  const names = new Set();
+  hist.forEach(entry => (entry.subsidiaries || []).forEach(sub => names.add(sub.name)));
+  return names.size > 1 ? [...names].map(name => ({ name })) : [];
+}
+
+function historyBasisLabel(entry) {
+  if (entry.shareDate) return '공시 기말 수량';
+  if (entry.historyBasis === 'preChange') return '구조 변경 전 추정';
+  if (entry.historyBasis === 'archive') return '기존 산식 추정';
+  return '현재 보유수량 기준 추정';
 }
 
 // --- 차트 시리즈 계산 (renderChart의 DOM 비의존부) ---
@@ -393,7 +396,8 @@ function computePercentile(ratios, current, minPoints = 1) {
 }
 
 function computePairPercentiles(pair) {
-  const hist = pair.history && pair.history.length ? pair.history : (pair.percentileHistory || []);
+  const hist = pair.history && pair.history.length
+    ? pair.history.filter(row => row.historyBasis !== 'preChange') : (pair.percentileHistory || []);
   if (!hist.length) return { pctile1y: null, pctile3y: null };
   function trailing(days) {
     const cutoff = parseDateKey(hist[hist.length - 1].date);

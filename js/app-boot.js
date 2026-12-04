@@ -198,17 +198,17 @@ function startDashboard(STOCK_DATA) {
         columns.push('mean', 'count');
       }
       const lastEntry = hist[hist.length - 1];
-      const subNames = Array.isArray(lastEntry.subsidiaries)
-        ? lastEntry.subsidiaries.map(function(sub) { return sub.name; })
-        : [];
+      const subNames = getStackedSubsidiarySeries(hist).map(sub => sub.name);
 
       const header = columns.slice();
+      if (!pair.isAverage) header.push('계산 기준', '공시 기준일');
       subNames.forEach(function(name) {
         header.push(name + ' price', name + ' ratio');
       });
       const lines = [header.map(escapeCsvValue).join(',')];
       hist.forEach(function(entry) {
         const row = columns.map(function(key) { return escapeCsvValue(entry[key]); });
+        if (!pair.isAverage) row.push(escapeCsvValue(historyBasisLabel(entry)), escapeCsvValue(entry.shareDate));
         subNames.forEach(function(name) {
           const sub = Array.isArray(entry.subsidiaries)
             ? entry.subsidiaries.find(function(item) { return item.name === name; })

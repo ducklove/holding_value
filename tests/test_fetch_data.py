@@ -321,7 +321,11 @@ def test_disclosed_shares_rebuild_and_apply_from_each_balance_date(tmp_path, mon
         {"000001.KS": 1000.0, "AAPL": 1000.0, "USDKRW=X": 1000.0},
         index=pd.to_datetime(["2024-12-31", "2025-01-02", "2025-01-03", "2025-01-06"]),
     )
-    baseline = pair("demo", [entry("2024-12-31", 45.0), entry("2025-01-02", 45.0), entry("2025-01-06", 45.0)])
+    baseline = pair("demo", [
+        entry("2024-12-31", 32.0, historyBasis="archive"),
+        entry("2025-01-02", 45.0, historyBasis="archive"),
+        entry("2025-01-06", 45.0),
+    ])
     output = tmp_path / "data.js"
     source = tmp_path / "share_history.json"
     source.write_text(json.dumps({"demo": {"snapshots": snapshots, "splits": {"AAPL": {"2025-01-03": 4}}}}))
@@ -339,8 +343,10 @@ def test_disclosed_shares_rebuild_and_apply_from_each_balance_date(tmp_path, mon
     result = fetch_data.parse_existing_data()["pairs"][0]
     assert result["shareHistory"]["asOf"] == "2025-01-04"
     assert [(row["date"], row["ratio"]) for row in result["history"]] == [
-        ("2025-01-02", 40.0), ("2025-01-03", 40.0), ("2025-01-06", 50.0),
+        ("2024-12-31", 32.0), ("2025-01-02", 40.0), ("2025-01-03", 40.0), ("2025-01-06", 50.0),
     ]
+    assert result["history"][0]["historyBasis"] == "archive"
+    assert result["history"][1]["shareDate"] == "2025-01-02"
     assert result["current"]["holdingValue"] == 0.5  # 억 원
     assert result["current"]["marketCap"] == 0.9
 
@@ -349,4 +355,16 @@ def test_disclosed_shares_rebuild_and_apply_from_each_balance_date(tmp_path, mon
     source.write_text(json.dumps({"demo": {"snapshots": snapshots, "splits": {"AAPL": {"2025-01-03": 4}}}}))
     fetch_data.main()
     result = fetch_data.parse_existing_data()["pairs"][0]
-    assert [row["ratio"] for row in result["history"]] == [36.0, 36.0, 50.0]
+    assert [row["ratio"] for row in result["history"]] == [32.0, 36.0, 36.0, 50.0]
+
+
+def test_prior_structure_survives_rebuild_without_entering_current_benchmark():
+    from pipeline.core import build_average_history, restore_archived_rows
+
+    previous = [entry("2026-07-29", 125.0, historyBasis="preChange")]
+    current = [entry("2026-08-25", 172.0)]
+    restored = restore_archived_rows(current, previous)
+    assert [row["date"] for row in restored] == ["2026-07-29", "2026-08-25"]
+    assert [row["date"] for row in build_average_history([pair("demo", restored)], min_count=1)] == [
+        "2026-08-25",
+    ]

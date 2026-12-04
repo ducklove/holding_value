@@ -399,7 +399,7 @@ function createDashboardRenderers(app) {
   function renderStats() {
     const p = app.pairs[app.selectedIdx];
     renderHoldingsDetail(); // 히스토리와 무관 — 통계 계산 전에 먼저 갱신한다
-    const hist = app.getFilteredHistory(p);
+    const hist = app.getFilteredHistory(p).filter(row => row.historyBasis !== 'preChange');
     if (!hist.length) {
       document.getElementById('statsRow').innerHTML = '';
       return;
@@ -484,7 +484,7 @@ function createDashboardRenderers(app) {
     const moreHadFocus = active && section.contains(active) && active.hasAttribute('data-holdings-more');
     const scrollHadFocus = active === previousScroll;
     const pair = app.pairs[app.selectedIdx];
-    const history = pair ? app.getFilteredHistory(pair) : [];
+    const history = pair ? app.getFilteredHistory(pair).filter(row => row.historyBasis !== 'preChange') : [];
     const graph = app.ownershipGraphStatus === 'unavailable' ? undefined : app.ownershipGraph || null;
     const overview = buildHoldingsOverview(pair, graph, history);
     if (!overview || !overview.directRows.length) {

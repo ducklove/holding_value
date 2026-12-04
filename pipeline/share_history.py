@@ -52,6 +52,8 @@ def load_share_histories(path, pairs, disclosures_path=None):
             "snapshots": [snapshots[day] for day in sorted(snapshots)], "splits": splits,
             "parentSplits": {**automatic.get("parentSplits", {}), **reviewed.get("parentSplits", {})},
         }
+        if reviewed.get("estimateFrom"):
+            source[pid]["estimateFrom"] = reviewed["estimateFrom"]
     ticker_sets = {
         pair["id"]: {sub["ticker"] for sub in pair["subsidiaries"]} for pair in pairs
     }
@@ -109,4 +111,6 @@ def load_share_histories(path, pairs, disclosures_path=None):
             {"from": days[0], "asOf": days[-1], "source": snapshots[-1]["source"], "revision": revision,
              "maxAgeDays": MAX_DISCLOSURE_AGE_DAYS},
         )
+        if record.get("estimateFrom"):
+            histories[pair_id][1]["estimateFrom"] = _statement_date(record["estimateFrom"])
     return histories
