@@ -3360,7 +3360,7 @@
         "2026-06-30": "20260831001249",
         "2026-09-30": "20261130001517"
       },
-      "matchKey": "aace78719675148b5dd78022299772af2c1d067c1e2e7e7917a4292d3b87291f",
+      "matchKey": "f3a6fc446d046690588f4f428794c41769ee4a925ca5d824c61de13e3f460a7c",
       "snapshots": []
     },
     "harim_holdings": {
@@ -5583,7 +5583,9 @@
         "2026-09-30": "20261116001243"
       },
       "matchKey": "7a0c6ad02198cdef7d9deea6460444faa466abd63ea92ed44141ca8d7be5b8c4",
-      "parentSplits": {},
+      "parentSplits": {
+        "2021-05-27": 0.911587
+      },
       "snapshots": [
         {
           "adjustedShares": 151192004,
