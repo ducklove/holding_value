@@ -119,23 +119,14 @@ def test_archive_reads_original_tables_without_public_viewer():
     assert not read_archive_inputs(packed.getvalue(), receipt, "2026-06-30")[0]
 
 
-def test_korea_circuit_share_classes_reconcile_youngpoong_fair_values():
-    # Closing prices in KRW, reported aggregate fair value in thousands of KRW.
+def test_youngpoong_tracks_only_common_shares_across_merger():
     import json
     from pathlib import Path
 
-    snapshots = json.loads((Path(__file__).parents[1] / "share_history.json").read_text())[
-        "youngpoong_koreazinc"
-    ]["snapshots"]
+    root = Path(__file__).parents[1]
+    pid = "youngpoong_koreazinc"
+    snapshots = json.loads((root / "share_history.json").read_text())[pid]["snapshots"]
     by_date = {row["date"]: row["shares"] for row in snapshots}
-    for day, common, preferred, second, reported in [
-        ("2025-12-31", 48300, 14000, 10500, 474929778),
-        ("2026-03-31", 70000, 16760, 13200, 707947696),
-        ("2026-06-30", 95500, 24300, 21450, 968831835),
-        ("2026-09-30", 74300, 20200, 14690, 754753829),
-    ]:
-        shares = by_date[day]
-        assert shares["007815.KS"] + shares["00781K.KS"] == 1616323
-        value = common * shares["007810.KS"] + preferred * shares["007815.KS"] + second * shares["00781K.KS"]
-        assert abs(value - reported * 1000) <= 500
-    assert by_date["2026-02-25"]["007810.KS"] - by_date["2025-12-31"]["007810.KS"] == 354914
+    assert all(set(row) == {"010130.KS", "007810.KS"} for row in by_date.values())
+    assert by_date["2025-12-31"]["007810.KS"] == 9388614
+    assert by_date["2026-02-25"]["007810.KS"] == 9743528

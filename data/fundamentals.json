@@ -8,10 +8,10 @@
       "equityDate": "2026-09-30",
       "equityTerm": "제 76 기 3분기말",
       "equityRceptNo": "20261113001247",
-      "bookValue": 763624263000,
+      "bookValue": null,
       "bookValueReport": "2026 3분기보고서",
       "bookValueDate": "2026-09-30",
-      "residualEquity": 467378876028.0,
+      "residualEquity": null,
       "subsidiaries": [
         {
           "name": "고려아연",
@@ -30,39 +30,16 @@
           "name": "코리아써키트",
           "ticker": "007810.KS",
           "sharesHeld": 9743528,
-          "bookValue": 93572164000,
-          "matchHow": "financialNotes",
-          "matchedNames": [
-            "코리아써키트(보통주·우선주 합계)"
-          ],
-          "qty": null,
-          "note": "영풍 단독 보유. 코리아써키트 반기보고서 20260814002394의 보통주 9,743,528주와 우선주 합계 1,616,323주 중 해당 종류만 평가. 우선주별 수량은 영풍 별도 주석 13.2의 시가와 종류별 종가로 역산·대조.",
-          "bookValueSource": "별도 주석 13.2 (DART 20261113001247), 보통주와 두 우선주 합산"
-        },
-        {
-          "name": "코리아써우",
-          "ticker": "007815.KS",
-          "sharesHeld": 1282380,
           "bookValue": null,
-          "matchHow": "included",
+          "matchHow": "none",
           "matchedNames": [],
           "qty": null,
-          "note": "영풍 단독 보유. 코리아써키트 반기보고서 20260814002394의 보통주 9,743,528주와 우선주 합계 1,616,323주 중 해당 종류만 평가. 우선주별 수량은 영풍 별도 주석 13.2의 시가와 종류별 종가로 역산·대조.",
-          "bookValueIncludedIn": "007810.KS"
-        },
-        {
-          "name": "코리아써키트2우B",
-          "ticker": "00781K.KS",
-          "sharesHeld": 333943,
-          "bookValue": null,
-          "matchHow": "included",
-          "matchedNames": [],
-          "qty": null,
-          "note": "영풍 단독 보유. 코리아써키트 반기보고서 20260814002394의 보통주 9,743,528주와 우선주 합계 1,616,323주 중 해당 종류만 평가. 우선주별 수량은 영풍 별도 주석 13.2의 시가와 종류별 종가로 역산·대조.",
-          "bookValueIncludedIn": "007810.KS"
+          "note": "코리아써키트 반기보고서 20260814002394 기준 영풍 보통주 9,743,528주만 평가한다. 우선주를 포함한 합산 장부가액은 보통주 장부가액으로 사용하지 않는다."
         }
       ],
-      "warnings": [],
+      "warnings": [
+        "코리아써키트: 같은 기준일의 개별 지분 장부가액을 찾지 못했습니다"
+      ],
       "latestEquityDate": "2026-09-30",
       "corpCode": "00141307",
       "holdingName": "영풍"

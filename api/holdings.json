@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T10:03:47+09:00",
-  "lastUpdated": "2026-12-15 10:03:47",
+  "generatedAt": "2026-12-15T10:06:53+09:00",
+  "lastUpdated": "2026-12-15 10:06:53",
   "count": 49,
   "items": [
     {
@@ -12,7 +12,7 @@
       "holdingTotalShares": 18410683,
       "holdingTreasuryShares": 2726,
       "holdingAdjustedShares": 18407957,
-      "subsidiaryCount": 4,
+      "subsidiaryCount": 2,
       "subsidiaries": [
         {
           "name": "고려아연",
@@ -25,18 +25,6 @@
           "ticker": "007810.KS",
           "code": "007810",
           "sharesHeld": 9743528
-        },
-        {
-          "name": "코리아써우",
-          "ticker": "007815.KS",
-          "code": "007815",
-          "sharesHeld": 1282380
-        },
-        {
-          "name": "코리아써키트2우B",
-          "ticker": "00781K.KS",
-          "code": "00781K",
-          "sharesHeld": 333943
         }
       ]
     },
