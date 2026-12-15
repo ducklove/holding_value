@@ -369,3 +369,18 @@ class TestResidualRatio:
 def test_total_book_value_skips_placeholders():
     rows = [inv_row("A", "1", "100"), inv_row("B", "1", "-"), inv_row("C", "1", "50")]
     assert total_book_value(rows) == 150.0
+
+
+def test_combined_book_requires_all_share_classes_and_counts_once():
+    pair = {"subsidiaries": [{"name": code, "ticker": code} for code in ("A", "B", "C")]}
+    equity = {"date": "2026-09-30", "equity": 150}
+    investments = {"stlmDt": equity["date"], "rows": []}
+    books = {"A": {"bookValue": 100, "source": "주석", "includesTickers": ["B", "C"]}}
+    result = build_pair_fundamentals(pair, equity, investments, filing_books=books)
+    assert result["residualEquity"] == 50
+    assert result["warnings"] == []
+    for sub in result["subsidiaries"][1:]:
+        assert sub["bookValue"] is None
+        assert sub["bookValueIncludedIn"] == "A"
+    pair["subsidiaries"].pop()
+    assert build_pair_fundamentals(pair, equity, investments, filing_books=books)["bookValue"] is None

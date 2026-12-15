@@ -1,16 +1,31 @@
 [
   {
     "id": "youngpoong_koreazinc",
-    "name": "영풍→고려아연",
+    "name": "영풍→고려아연·코리아써키트",
     "holdingName": "영풍",
     "holdingTicker": "000670.KS",
-    "holdingTotalShares": 18077950,
-    "holdingTreasuryShares": 203500,
+    "holdingTotalShares": 18410683,
+    "holdingTreasuryShares": 2726,
     "subsidiaries": [
       {
         "name": "고려아연",
         "ticker": "010130.KS",
         "sharesHeld": 5262450
+      },
+      {
+        "name": "코리아써키트",
+        "ticker": "007810.KS",
+        "sharesHeld": 9743528
+      },
+      {
+        "name": "코리아써우",
+        "ticker": "007815.KS",
+        "sharesHeld": 1282380
+      },
+      {
+        "name": "코리아써키트2우B",
+        "ticker": "00781K.KS",
+        "sharesHeld": 333943
       }
     ]
   },

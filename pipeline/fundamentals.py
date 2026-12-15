@@ -257,11 +257,28 @@ def build_pair_fundamentals(pair, equity, investments, dart_names=None, filing_b
     book_date = investments.get("stlmDt")
     same_period = bool(equity_date and equity_date == book_date)
 
+    # One filing amount may cover multiple listed classes of the same issuer.
+    # Require the whole group and keep the other classes unallocated, never zero.
+    tickers = {sub.get("ticker") for sub in pair.get("subsidiaries", [])}
+    included = {}
+    for owner, book in filing_books.items():
+        classes = book.get("includesTickers", [])
+        if classes and same_period and owner in tickers and set(classes) <= tickers:
+            for ticker in classes:
+                if ticker in included or ticker in filing_books:
+                    raise ValueError(f"Overlapping book values for {ticker}")
+                included[ticker] = owner
+
     for subsidiary in pair.get("subsidiaries", []):
         ticker = subsidiary.get("ticker", "")
         name = subsidiary.get("name")
         filed_book = filing_books.get(ticker)
         record = match_investment_rows(subsidiary, investments.get("rows"), dart_names.get(ticker.split(".")[0]))
+        if filed_book and not set(filed_book.get("includesTickers", [])) <= tickers:
+            record.update(bookValue=None)
+            filed_book = None
+        if ticker in included:
+            record.update(how="included", bookValue=None, qty=None, matchedNames=[], detail=None)
         if filed_book and same_period:
             record.update(
                 how=filed_book.get("basis", "financialNotes"),
@@ -271,7 +288,7 @@ def build_pair_fundamentals(pair, equity, investments, dart_names=None, filing_b
             )
             if record["detail"] is None and filed_book.get("stakePct") is not None:
                 record["detail"] = {"stakePct": filed_book["stakePct"]}
-        if record["bookValue"] is None:
+        if record["bookValue"] is None and ticker not in included:
             warnings.append(f"{name}: 같은 기준일의 개별 지분 장부가액을 찾지 못했습니다")
         warning = qty_warning(subsidiary, record["qty"])
         if warning:
@@ -292,11 +309,14 @@ def build_pair_fundamentals(pair, equity, investments, dart_names=None, filing_b
             entry["note"] = subsidiary["note"]
         if filed_book and same_period:
             entry["bookValueSource"] = filed_book["source"]
+        if ticker in included:
+            entry["bookValueIncludedIn"] = included[ticker]
         subs.append(entry)
 
     equity_value = equity.get("equity")
-    complete = bool(subs) and all(sub["bookValue"] is not None for sub in subs)
-    book_total = sum(sub["bookValue"] for sub in subs) if complete else None
+    standalone = [sub for sub in subs if "bookValueIncludedIn" not in sub]
+    complete = bool(standalone) and all(sub["bookValue"] is not None for sub in standalone)
+    book_total = sum(sub["bookValue"] for sub in standalone) if complete else None
     residual = equity_value - book_total if same_period and equity_value is not None and complete else None
     if equity_date and book_date and not same_period:
         warnings.append("별도 자본총계와 지분 장부가액의 기준일이 다릅니다")
