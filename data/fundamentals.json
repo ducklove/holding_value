@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25 18:08:50",
+  "generatedAt": "2026-12-15 10:19:18",
   "note": "잔존자본 = 동일 결산일의 별도 자본총계 − 추적 지분 장부가액. 금액 단위는 원.",
   "pairs": {
     "youngpoong_koreazinc": {
@@ -40,7 +40,6 @@
       "warnings": [
         "코리아써키트: 같은 기준일의 개별 지분 장부가액을 찾지 못했습니다"
       ],
-      "latestEquityDate": "2026-09-30",
       "corpCode": "00141307",
       "holdingName": "영풍"
     },
