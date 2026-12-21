@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T03:56:50+00:00",
+  "generatedAt": "2026-12-21T11:18:32+00:00",
   "shareCountBasis": "exact ticker: domestic listed shares including treasury; foreign outstanding shares excluding treasury",
   "marketCapBasis": "exact security shares*native-currency price; domestic counts not treasury-adjusted",
   "timestampBasis": "ObservedAt is retrieval time; AsOf is source trading/report time, null when unavailable",
@@ -2062,24 +2062,23 @@
       "sharesSource": "kis_proxy",
       "sharesSourceField": "lstn_stcn",
       "sharesAsOf": null,
-      "sharesObservedAt": "2026-12-18T15:23:39+00:00",
-      "price": 1041,
+      "sharesObservedAt": "2026-12-21T11:18:32+00:00",
+      "price": 1060,
       "priceSource": "kis_proxy",
       "priceSourceField": "stck_prpr",
       "priceAsOf": null,
-      "priceObservedAt": "2026-12-18T15:23:39+00:00",
-      "marketCap": 55975822323,
+      "priceObservedAt": "2026-12-21T11:18:32+00:00",
+      "marketCap": 56997475180,
       "marketCapSource": "listedShares*price",
       "marketCapBasis": "listedShares",
       "shareCountBasis": "listedShares",
       "sharesIncludeTreasury": true,
       "marketCapAsOf": null,
-      "marketCapObservedAt": "2026-12-18T15:23:39+00:00",
-      "observedAt": "2026-12-18T15:23:39+00:00",
+      "marketCapObservedAt": "2026-12-21T11:18:32+00:00",
+      "observedAt": "2026-12-21T11:18:32+00:00",
       "timestampBasis": "retrieval",
-      "status": "stale",
-      "name": "한성크린텍",
-      "fetchError": "HTTPError: HTTP Error 502: Bad Gateway"
+      "status": "current",
+      "name": "한성크린텍"
     },
     "072710.KS": {
       "ticker": "072710.KS",
@@ -3657,9 +3656,7 @@
       "name": "버크셔해서웨이"
     }
   },
-  "failedTickers": [
-    "066980.KQ"
-  ],
+  "failedTickers": [],
   "unsupportedTickers": [],
-  "isPartial": true
+  "isPartial": false
 }
