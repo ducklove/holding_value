@@ -2528,7 +2528,8 @@
       ],
       "splits": {
         "024850.KQ": {
-          "2026-05-04": 0.2
+          "2026-05-04": 0.2,
+          "2026-12-17": 1.05
         },
         "115180.KQ": {
           "2023-12-18": 1.3
@@ -11559,9 +11560,9 @@
           "adjustedShares": 14896066,
           "date": "2026-06-30",
           "positionSources": {
-            "003570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000295",
-            "064960.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000295",
-            "100840.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000295"
+            "003570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000083",
+            "064960.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260818000153",
+            "100840.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000070"
           },
           "shares": {
             "003570.KS": 14055889,
