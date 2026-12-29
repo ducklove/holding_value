@@ -11560,9 +11560,9 @@
           "adjustedShares": 14896066,
           "date": "2026-06-30",
           "positionSources": {
-            "003570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000083",
-            "064960.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260818000153",
-            "100840.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000070"
+            "003570.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000295",
+            "064960.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000295",
+            "100840.KS": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260812000295"
           },
           "shares": {
             "003570.KS": 14055889,
@@ -13592,7 +13592,9 @@
         "2025-06-30": "20250814002646",
         "2025-09-30": "20251114001961",
         "2025-12-31": "20260317000753",
-        "2026-03-31": "20260515002601"
+        "2026-03-31": "20260515002601",
+        "2026-06-30": "20260814002751",
+        "2026-09-30": "20261113001247"
       },
       "matchKey": "9816d778f400b14c59c97ddb57d227b660499c23553d4e7eb384b1682f59c2d1",
       "snapshots": []
